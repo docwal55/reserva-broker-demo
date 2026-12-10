@@ -4,6 +4,8 @@ Caso de estudio personal de Tomás Pagniez sobre la preparación de una reserva 
 
 La demo permite probar tres expedientes ficticios, elegir una compañía y sus antecedentes y copiar el borrador generado. Todo ocurre en el navegador con HTML, CSS y JavaScript estáticos.
 
+[Probar la demo publicada](https://docwal55.github.io/reserva-broker-demo/)
+
 ## Ejecutar localmente
 
 Desde la raíz, iniciá un servidor estático.
