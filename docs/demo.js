@@ -1,341 +1,364 @@
-"use strict";
+import { anotar, compania, destinatarios, ejemplos, familias, nuevoExpediente, opciones, prepararCorreo, relacion, respuestas, resultados, permiteSeguimiento } from "./reservas.js";
+import { alta, aseguradoras, borradores, cierre, comunicaciones, contactos, detalle, editable, etapas, h, inicio, lista, preparable, previsualizar, seguimiento } from "./vistas.js";
 
-const examples = [
-  {
-    id: "DEMO-101",
-    title: "Renovación anual",
-    line: "Incendio",
-    subjectMatter: "Incendio industrial",
-    context: "un depósito industrial de envases",
-    companies: [
-      { name: "Niebla de Cobre Seguros", email: "reservas.niebla@example.com" },
-      { name: "Meridiano de Luma", email: "mercado.meridiano@example.com" },
-    ],
-    files: ["Informe de inspección", "Resumen de exposición", "Plano de sectores"],
-  },
-  {
-    id: "DEMO-102",
-    title: "Nueva colocación",
-    line: "Transporte",
-    subjectMatter: "Transporte de carga",
-    context: "un traslado terrestre de equipamiento",
-    companies: [
-      { name: "Caleta Índigo Seguros", email: "reservas.caleta@example.com", initialFiles: ["Itinerario del traslado"] },
-      { name: "Nacaral Coberturas", email: "transporte.nacaral@example.com" },
-    ],
-    files: ["Itinerario del traslado", "Inventario de carga", "Medidas de custodia"],
-  },
-  {
-    id: "DEMO-103",
-    title: "Ampliación de cobertura",
-    line: "Construcción",
-    subjectMatter: "Obra civil",
-    context: "la ampliación de una nave logística",
-    companies: [
-      { name: "Junco Ámbar Seguros", email: "obra.junco@example.com", initialFiles: ["Memoria descriptiva", "Cronograma de obra"], prepared: true },
-      { name: "Pórtico Veta Aseguradora", email: "reservas.portico@example.com", initialFiles: ["Memoria descriptiva"], prepared: true },
-    ],
-    files: ["Memoria descriptiva", "Cronograma de obra", "Plano de implantación"],
-  },
-];
+const pantalla = document.querySelector("#pantalla");
+const aviso = document.querySelector("#aviso");
+const filtrosIniciales = () => ({ query: "", vista: "mis", estado: "", responsable: "" });
+const nombres = { inicio: "Inicio", nueva: "Nueva reserva", demo: "Detalle", aseguradoras: "Aseguradoras y destinatarios", destinatarios: "Destinatarios", "vista-previa": "Vista previa y documentos", borradores: "Revisar y crear borradores", seguimiento: "Seguimiento", cierre: "Cierre" };
+const aliases = { bandeja: "inicio", preparacion: "demo", decisiones: "inicio", arquitectura: "inicio" };
+let casos, actual, filtros, seleccion, ruta;
+let buscados, recienGenerado;
+let pendiente = "";
 
-const get = (id) => document.getElementById(id);
-const search = get("buscar");
-const line = get("ramo");
-const statusFilter = get("estado");
-const filters = get("filtros");
-const filterButton = filters.querySelector("summary");
-const companySelect = get("compania");
-const attachments = get("antecedentes");
-const draftBody = get("borrador-cuerpo");
-const draftNotice = get("borrador-aviso");
-const copyNotice = get("copiar-aviso");
-const reuse = get("reutilizar");
-let reservations;
-let selected;
-
-function makeNode(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
+function iniciar() {
+  casos = ejemplos();
+  actual = casos[0];
+  filtros = filtrosIniciales();
+  seleccion = null;
+  buscados = new Set();
+  recienGenerado = "";
 }
-
-function subjectFor(reservation, company) {
-  const subject = reservation.title + " · " + reservation.id;
-  return company ? subject + " · " + company.name : subject;
+function elegir(caso) {
+  actual = caso;
+  seleccion = null;
+  recienGenerado = "";
 }
-
-function makeDraft(reservation, company) {
-  const evidence = company.files.length
-    ? "Antecedentes seleccionados para revisión:\n" + company.files.map((file) => "• " + file).join("\n")
-    : "No se incluyeron antecedentes en esta consulta.";
-  const body = [
-    "Equipo de " + company.name + ",",
-    "Les consulto por la reserva de mercado para " + reservation.context + ". La referencia del expediente es " + reservation.id + ".",
-    evidence,
-    "Gracias,\nEquipo de intermediación (demo)",
-  ].join("\n\n");
-  return { to: company.email, subject: subjectFor(reservation, company), body };
+function seleccionGuardada() {
+  return Object.fromEntries(actual.relaciones.map((f) => [f.id, [...f.roles]]));
 }
-
-function startVisit() {
-  reservations = examples.map((example) => {
-    const companies = example.companies.map((item) => {
-      const company = { name: item.name, email: item.email, files: [...(item.initialFiles || [])], started: Boolean(item.initialFiles), draft: null };
-      if (item.prepared) company.draft = makeDraft(example, company);
-      return company;
-    });
-    return { ...example, companies, activeEmail: "" };
-  });
-  selected = reservations[0];
+function hashDestino(destino) {
+  return "#" + destino + (["inicio", "nueva"].includes(destino) ? "" : "/" + actual.codigo);
 }
-
-function activeCompany() {
-  return selected.companies.find((company) => company.email === selected.activeEmail);
+function ir(destino, mensaje = "") {
+  pendiente = mensaje;
+  if (location.hash === hashDestino(destino)) mostrar();
+  else location.hash = hashDestino(destino);
 }
-
-function readyCount(reservation) {
-  return reservation.companies.filter((company) => company.draft).length;
+function anunciar(mensaje) {
+  aviso.textContent = mensaje;
 }
-
-function reservationStatus(reservation) {
-  if (readyCount(reservation) === reservation.companies.length) return "Para revisar";
-  return reservation.companies.some((company) => company.started) ? "En preparación" : "Pendiente";
-}
-
-function companyStatus(company) {
-  if (company.draft) return "Para revisar";
-  return company.started ? "En preparación" : "Pendiente";
-}
-
-function statusMark(status) {
-  const mark = makeNode("span", "status-mark", status);
-  if (status === "Para revisar") mark.classList.add("ready");
-  if (status === "En preparación") mark.classList.add("started");
-  return mark;
-}
-
-function searchKey(value) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
-
-function openReservation(reservation) {
-  selected = reservation;
-  renderEditor();
-  filters.open = false;
-  get("reserva-titulo").focus();
-  get("demo").scrollIntoView({ block: "start" });
-}
-
-function renderInbox() {
-  const filterCount = [line.value, statusFilter.value].filter(Boolean).length;
-  filterButton.textContent = filterCount ? "Filtros (" + filterCount + ")" : "Filtros";
-  const query = searchKey(search.value);
-  const matches = reservations.filter((reservation) => {
-    const terms = [reservation.title, reservation.subjectMatter, reservation.id, reservation.line].join(" ");
-    return searchKey(terms).includes(query)
-      && (!line.value || reservation.line === line.value)
-      && (!statusFilter.value || reservationStatus(reservation) === statusFilter.value);
-  });
-  const rows = matches.map((reservation) => {
-    const item = makeNode("li");
-    const button = makeNode("button", "case-button");
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(reservation === selected));
-    button.setAttribute("aria-label", "Abrir " + reservation.id + ", " + reservation.title + ", " + reservationStatus(reservation) + ", " + readyCount(reservation) + " de " + reservation.companies.length + " borradores listos");
-    const info = makeNode("span", "case-info");
-    info.append(makeNode("span", "ref", reservation.id), makeNode("strong", "case-name", reservation.title), statusMark(reservationStatus(reservation)));
-    const count = makeNode("span", "fraction", readyCount(reservation) + "/" + reservation.companies.length);
-    const arrow = makeNode("span", "row-arrow", "→");
-    arrow.setAttribute("aria-hidden", "true");
-    button.append(info, count, arrow);
-    button.addEventListener("click", () => openReservation(reservation));
-    item.append(button);
-    return item;
-  });
-  get("reservas").replaceChildren(...rows);
-  get("sin-resultados").hidden = rows.length > 0;
-  get("resultados-aviso").textContent = rows.length === reservations.length
-    ? rows.length + " expedientes"
-    : rows.length + " de " + reservations.length + " expedientes";
-}
-
-function clearFilters() {
-  search.value = line.value = statusFilter.value = "";
-  filters.open = false;
-  renderInbox();
-  search.focus();
-}
-
-function renderMail(company, notice) {
-  const draft = company?.draft;
-  get("borrador-para").textContent = company?.email || "Se completa al elegir la compañía";
-  get("borrador-asunto").textContent = subjectFor(selected, company);
-  draftBody.hidden = !draft;
-  draftBody.textContent = draft?.body || "";
-  get("borrador-vacio").hidden = Boolean(draft);
-  get("copiar").hidden = !draft;
-  draftNotice.textContent = notice;
-  copyNotice.textContent = "";
-}
-
-function reuseSource(company) {
-  if (!company || company.files.length || company.draft) return undefined;
-  return selected.companies.find((other) => other !== company && other.draft && other.files.length);
-}
-
-function fileCount(count) {
-  return count === 1 ? "1 antecedente" : count + " antecedentes";
-}
-
-function openCompany(company) {
-  selected.activeEmail = company.email;
-  company.started = true;
-  renderEditor();
-  const entry = company.draft ? get("borrador-titulo") : companySelect;
-  entry.focus();
-  entry.scrollIntoView({ block: "center" });
-}
-
-function renderLedger() {
-  const ready = readyCount(selected);
-  get("seguimiento-expediente").textContent = selected.id + " · " + selected.title;
-  get("seguimiento-conteo").textContent = ready + " de " + selected.companies.length + " borradores listos";
-  get("progreso").max = selected.companies.length;
-  get("progreso").value = ready;
-  const rows = selected.companies.map((company) => {
-    const item = makeNode("li", "ledger-row");
-    const info = makeNode("div", "ledger-info");
-    const meta = makeNode("div", "ledger-meta");
-    meta.append(statusMark(companyStatus(company)), makeNode("span", "", fileCount(company.files.length)));
-    info.append(makeNode("strong", "", company.name), meta);
-    const caption = company.draft ? "Revisar" : (company.started ? "Continuar" : "Preparar");
-    const button = makeNode("button", "ledger-action", caption);
-    button.type = "button";
-    button.setAttribute("aria-label", caption + " borrador de " + company.name);
-    button.addEventListener("click", () => openCompany(company));
-    item.append(info, button);
-    return item;
-  });
-  get("seguimiento-companias").replaceChildren(...rows);
-}
-
-function refreshProgress(notice = "") {
-  const company = activeCompany();
-  const source = reuseSource(company);
-  reuse.hidden = !source;
-  reuse.textContent = source ? "Reutilizar antecedentes de " + source.name : "";
-  renderMail(company, notice);
-  renderInbox();
-  renderLedger();
-}
-
-function renderEditor() {
-  const company = activeCompany();
-  get("reserva-titulo").textContent = selected.title;
-  get("reserva-codigo").textContent = selected.id + " · " + selected.line;
-  companySelect.replaceChildren(new Option("Elegí una compañía", ""), ...selected.companies.map((item) => new Option(item.name, item.email)));
-  companySelect.value = selected.activeEmail;
-  companySelect.removeAttribute("aria-invalid");
-  get("compania-error").textContent = "";
-  get("reuso-aviso").textContent = "";
-  get("elegir-compania").hidden = Boolean(company);
-  const controls = selected.files.map((name) => {
-    const label = makeNode("label", "attachment");
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    check.value = name;
-    check.checked = company?.files.includes(name) || false;
-    check.disabled = !company;
-    label.append(check, document.createTextNode(name));
-    return label;
-  });
-  attachments.replaceChildren(...controls);
-  refreshProgress();
-}
-
-filters.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && filters.open) {
-    filters.open = false;
-    filterButton.focus();
+function error(form, texto, campo) {
+  const salida = form.querySelector(".error");
+  if (salida) salida.textContent = texto;
+  if (campo) {
+    campo.setAttribute("aria-invalid", "true");
+    campo.focus();
   }
-});
-document.addEventListener("click", (event) => {
-  if (filters.open && !filters.contains(event.target)) filters.open = false;
-});
+}
 
-search.addEventListener("input", renderInbox);
-line.addEventListener("change", renderInbox);
-statusFilter.addEventListener("change", renderInbox);
-get("limpiar-filtros").addEventListener("click", clearFilters);
-get("mostrar-todas").addEventListener("click", clearFilters);
+function refrescarInicio() {
+  const resultado = lista(casos, actual, filtros);
+  document.querySelector("#indicadores").innerHTML = resultado.indicadores;
+  document.querySelector("#resultados").innerHTML = resultado.filas;
+  anunciar(resultado.cantidad + (resultado.cantidad === 1 ? " reserva encontrada." : " reservas encontradas."));
+}
 
-companySelect.addEventListener("change", () => {
-  selected.activeEmail = companySelect.value;
-  const company = activeCompany();
-  if (company) company.started = true;
-  renderEditor();
-});
+function mostrar(inicial = false) {
+  const [fragmento, codigo] = location.hash.slice(1).split("/");
+  ruta = Object.hasOwn(nombres, fragmento) ? fragmento : (Object.hasOwn(aliases, fragmento) ? aliases[fragmento] : "inicio");
+  if (codigo && !["inicio", "nueva"].includes(ruta)) {
+    const encontrado = casos.find((c) => c.codigo === codigo);
+    if (!encontrado) {
+      pendiente = "Este expediente ya no está en la sesión. Podés abrir un ejemplo de Mis reservas.";
+      ruta = "inicio";
+      history.replaceState(null, "", "#inicio");
+    } else if (actual !== encontrado) elegir(encontrado);
+  }
+  if (["aseguradoras","destinatarios"].includes(ruta) && !preparable(actual)) ruta = "demo";
+  if (["aseguradoras","destinatarios"].includes(ruta)) seleccion ??= seleccionGuardada();
+  if (ruta === "destinatarios" && !Object.keys(seleccion).length) ruta = "aseguradoras";
+  if (["vista-previa","borradores"].includes(ruta) && !actual.relaciones.length) ruta = "demo";
+  if (ruta === "cierre" && !editable(actual) && !actual.cierre) ruta = "demo";
 
-attachments.addEventListener("change", () => {
-  const company = activeCompany();
-  const needsUpdate = Boolean(company.draft);
-  company.files = Array.from(attachments.querySelectorAll("input:checked"), (input) => input.value);
-  company.draft = null;
-  get("reuso-aviso").textContent = "";
-  refreshProgress(needsUpdate ? "Cambiaste los antecedentes. Generá el borrador actualizado para revisarlo." : "");
-});
+  const breadcrumb = document.querySelector("#ruta");
+  breadcrumb.hidden = ruta === "inicio";
+  if (!breadcrumb.hidden) {
+    const expediente = !["nueva","demo"].includes(ruta) ? `<span aria-hidden="true">/</span><a href="#demo">${h(actual.codigo)} · ${h(actual.cliente)}</a>` : "";
+    breadcrumb.innerHTML = `<a href="#inicio">Inicio</a>${expediente}<span aria-hidden="true">/</span><span aria-current="page">${h(nombres[ruta])}</span>`;
+  }
+  switch (ruta) {
+    case "inicio": pantalla.innerHTML = inicio(filtros, casos); refrescarInicio(); break;
+    case "nueva": pantalla.innerHTML = alta(); break;
+    case "demo": pantalla.innerHTML = detalle(actual); break;
+    case "aseguradoras": pantalla.innerHTML = aseguradoras(actual, seleccion); break;
+    case "destinatarios": pantalla.innerHTML = contactos(actual, seleccion); break;
+    case "vista-previa": pantalla.innerHTML = previsualizar(actual); break;
+    case "borradores": pantalla.innerHTML = borradores(actual, recienGenerado === actual.codigo); break;
+    case "seguimiento": pantalla.innerHTML = seguimiento(actual, buscados.has(actual.codigo)); break;
+    case "cierre": pantalla.innerHTML = cierre(actual); break;
+  }
+  const paso = { nueva: 0, aseguradoras: 1, destinatarios: 1, "vista-previa": 2, borradores: 2 }[ruta];
+  if (paso !== undefined) pantalla.querySelector(".heading").insertAdjacentHTML("afterend", etapas(paso));
+  if (!["inicio", "nueva"].includes(ruta)) {
+    for (const a of document.querySelectorAll('#ruta a[href^="#"], #pantalla a[href^="#"]')) {
+      const siguiente = a.getAttribute("href").slice(1);
+      if (nombres[siguiente]) a.setAttribute("href", hashDestino(siguiente));
+    }
+  }
+  if (pendiente) {
+    const nota = document.createElement("p");
+    nota.className = "notice action-result";
+    nota.textContent = pendiente;
+    pantalla.querySelector("h1").closest(".heading").after(nota);
+    anunciar(pendiente);
+    pendiente = "";
+  } else if (ruta !== "inicio") anunciar("");
+  if (!inicial) {
+    pantalla.querySelector("h1").focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
+}
 
-reuse.addEventListener("click", () => {
-  const company = activeCompany();
-  const source = reuseSource(company);
-  if (!source) return;
-  company.files = [...source.files];
-  renderEditor();
-  get("reuso-aviso").textContent = "Se copiaron los antecedentes de " + source.name + ". Podés ajustar la selección.";
-  attachments.querySelector("input:checked").focus();
-});
+function crearReserva(form) {
+  const datos = Object.fromEntries(new FormData(form));
+  datos.cliente = datos.cliente.trim();
+  datos.riesgo = datos.riesgo.trim();
+  datos.subtipo = datos.subtipo.trim();
+  datos.suma = Number(datos.suma);
+  if (!datos.cliente) return error(form, "Completá el cliente de ejemplo.", form.elements.cliente);
+  if (!datos.riesgo) return error(form, "Completá los datos del riesgo.", form.elements.riesgo);
+  if (!Number.isFinite(datos.suma) || datos.suma <= 0) return error(form, "La suma asegurada debe ser mayor que cero.", form.elements.suma);
+  const codigo = "DEMO-" + (101 + casos.length);
+  const nuevo = nuevoExpediente(codigo, datos);
+  casos.push(nuevo);
+  elegir(nuevo);
+  ir("aseguradoras", "Reserva creada. El código confirmado es " + codigo + ".");
+}
 
-get("expediente").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const company = activeCompany();
-  if (!company) {
-    companySelect.setAttribute("aria-invalid", "true");
-    get("compania-error").textContent = "Elegí una compañía para generar el borrador.";
-    companySelect.focus();
+function elegirAseguradoras(form) {
+  const marcadas = new FormData(form).getAll("empresa");
+  if (!marcadas.length) return error(form, "Elegí al menos una aseguradora para continuar.", form.querySelector("input"));
+  seleccion = Object.fromEntries(marcadas.map((id) => {
+    const roles = seleccion[id] || compania(id).contactos.map(() => "NoIncluir");
+    return [id, roles];
+  }));
+  ir("destinatarios");
+}
+function guardarDestinatarios(form) {
+  for (const [id, roles] of Object.entries(seleccion)) {
+    if (!roles.includes("Para")) {
+      return error(form, "Elegí al menos un destinatario Para en " + compania(id).nombre + ".", form.querySelector('[data-rol="' + id + '"]'));
+    }
+  }
+  actual.relaciones = opciones(actual).filter((a) => a.id in seleccion).map((a) => relacion(a.id, seleccion[a.id]));
+  seleccion = null;
+  anotar(actual, "Aseguradoras y destinatarios guardados");
+  ir("vista-previa", "Selección guardada para " + actual.codigo + ".");
+}
+function agregarDocumento(form) {
+  const campos = new FormData(form);
+  const nombre = campos.get("nombre");
+  const ambito = campos.get("ambito");
+  const existente = actual.documentos.find((d) => d.nombre === nombre && d.ambito === ambito);
+  if (existente) {
+    form.querySelector(".hint").textContent = "Ese documento ya figura en este ámbito.";
     return;
   }
-  company.draft = makeDraft(selected, company);
-  refreshProgress("Borrador generado. No se envió ningún correo.");
-  get("borrador-titulo").focus();
-});
+  actual.documentos.push({ nombre, ambito, version: 1, adjuntar: true });
+  anotar(actual, "Documento agregado · " + nombre + " · " + (ambito ? compania(ambito).nombre : "Toda la reserva"));
+  ir("vista-previa", "Documento de ejemplo agregado al expediente.");
+}
 
-get("copiar").addEventListener("click", async () => {
-  const draft = activeCompany()?.draft;
-  if (!draft) return;
+function generar(form) {
+  if (!form.elements.revision.checked) return error(form, "Confirmá la revisión antes de crear los borradores.", form.elements.revision);
+  for (const fila of actual.relaciones) fila.borrador = prepararCorreo(actual, fila);
+  recienGenerado = actual.codigo;
+  anotar(actual, "Borradores preparados · " + actual.relaciones.map((f) => compania(f.id).nombre).join(", "));
+  ir("borradores");
+}
+
+async function copiar(id) {
+  const mail = actual.relaciones.find((f) => f.id === id)?.borrador;
+  if (!mail) return;
+  const texto = ["Para: " + mail.para.join(", "), "CC: " + (mail.cc.join(", ") || "—"), "Asunto: " + mail.asunto, "", mail.cuerpo].join("\n");
+  const boton = pantalla.querySelector('[data-copiar="' + id + '"]');
+  const destino = boton.closest(".mail");
   try {
-    await navigator.clipboard.writeText("Para: " + draft.to + "\nAsunto: " + draft.subject + "\n\n" + draft.body);
-    if (activeCompany()?.draft === draft) copyNotice.textContent = "Borrador copiado.";
+    await navigator.clipboard.writeText(texto);
+    if (boton.isConnected) {
+      const etiqueta = "Borrador copiado · " + compania(id).nombre;
+      let recibo = destino.querySelector(".copy-note");
+      if (!recibo) {
+        recibo = document.createElement("p");
+        recibo.className = "hint copy-note";
+        destino.append(recibo);
+      }
+      recibo.textContent = etiqueta;
+      anunciar(etiqueta);
+    }
   } catch {
-    if (activeCompany()?.draft !== draft) return;
-    const range = document.createRange();
-    range.selectNodeContents(get("borrador-texto"));
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copyNotice.textContent = "Borrador seleccionado. Podés copiarlo con el teclado o desde el menú del dispositivo.";
+    if (!boton.isConnected) return;
+    let campo = destino.querySelector("textarea");
+    if (!campo) {
+      campo = document.createElement("textarea");
+      campo.readOnly = true;
+      campo.setAttribute("aria-label", "Borrador seleccionado para copiar");
+      destino.append(campo);
+    }
+    campo.value = texto;
+    campo.focus();
+    campo.select();
+    anunciar("Texto seleccionado. Podés copiarlo desde el teclado o el menú del dispositivo.");
+  }
+}
+
+function confirmarMensaje(form, rechazar) {
+  const id = rechazar ? form.dataset.rechazar : form.dataset.candidato;
+  const mensaje = actual.mensajes.find((m) => m.id === id && m.detectado && !m.revision);
+  if (!mensaje) return;
+  const fila = actual.relaciones.find((f) => f.id === mensaje.empresa);
+  let texto;
+  if (rechazar) {
+    if (!form.elements.motivo.value) return;
+    mensaje.revision = "Rechazado";
+    texto = "Candidato rechazado · " + form.elements.motivo.value;
+  } else {
+    if (mensaje.tipo === "Respuesta") {
+      if (!mensaje.preparada) return;
+      if (!respuestas.includes(form.elements.respuesta.value)) return error(form, "Elegí el resultado que comunica la aseguradora.", form.elements.respuesta);
+      const campoPrima = form.elements.prima;
+      if (campoPrima.validity.badInput || (campoPrima.value && (!Number.isFinite(campoPrima.valueAsNumber) || campoPrima.valueAsNumber < 0))) {
+        return error(form, "La prima debe ser cero o mayor.", campoPrima);
+      }
+      if (campoPrima.value !== "") {
+        fila.prima = campoPrima.valueAsNumber;
+        fila.moneda = form.elements.moneda.value;
+      }
+      if (form.elements.condiciones.value.trim()) fila.condiciones = form.elements.condiciones.value.trim();
+      fila.respuesta = form.elements.respuesta.value;
+      fila.vence = "";
+      texto = "Respuesta confirmada · " + fila.respuesta;
+    } else {
+      fila.envio = true;
+      texto = "Envío confirmado";
+    }
+    mensaje.revision = "Confirmado";
+  }
+  texto += " · " + compania(fila.id).nombre;
+  anotar(actual, texto);
+  ir("seguimiento", texto + ".");
+}
+
+function cerrar(form) {
+  const { resultado, fecha, confirmar } = form.elements;
+  if (!resultados.includes(resultado.value)) return error(form, "Elegí el resultado de la reserva.", resultado);
+  const valor = Date.parse(fecha.value);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(fecha.value) || !Number.isFinite(valor) || valor < Date.parse(actual.creado) || valor > Date.now()) {
+    return error(form, "Ingresá una fecha válida con zona horaria, entre la creación de la reserva y ahora.", fecha);
+  }
+  if (!confirmar.checked) return error(form, "Marcá la confirmación para registrar el cierre.", confirmar);
+  actual.cierre = { resultado: resultado.value, fecha: new Date(valor).toISOString() };
+  anotar(actual, "Reserva cerrada · " + resultado.value);
+  ir("cierre", "Se registró el cierre de " + actual.codigo + ".");
+}
+
+pantalla.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.target;
+  if (form.id === "alta") return crearReserva(form);
+  if (!editable(actual)) return;
+  if (form.id === "cerrar") return cerrar(form);
+  if (form.dataset.candidato) return confirmarMensaje(form, false);
+  if (form.dataset.rechazar) return confirmarMensaje(form, true);
+  if (!preparable(actual)) return;
+  switch (form.id) {
+    case "aseguradoras": elegirAseguradoras(form); break;
+    case "destinatarios": guardarDestinatarios(form); break;
+    case "documento": agregarDocumento(form); break;
+    case "generar": generar(form); break;
   }
 });
 
-get("reiniciar").addEventListener("click", () => {
-  startVisit();
-  clearFilters();
-  renderEditor();
-  get("reserva-titulo").focus();
-  get("demo").scrollIntoView({ block: "start" });
+pantalla.addEventListener("input", (event) => {
+  if (event.target.id === "buscar") {
+    filtros.query = event.target.value;
+    refrescarInicio();
+  }
+});
+pantalla.addEventListener("change", (event) => {
+  const campo = event.target;
+  campo.removeAttribute("aria-invalid");
+  if (ruta === "inicio" && ["vista","responsable","estado"].includes(campo.id)) {
+    filtros[campo.id] = campo.value;
+    if (campo.id === "vista") {
+      const responsable = document.querySelector("#responsable");
+      filtros.responsable = "";
+      responsable.value = "";
+      responsable.disabled = campo.value === "mis";
+      responsable.options[0].textContent = responsable.disabled ? "Mi responsabilidad" : "Todos";
+    }
+    refrescarInicio();
+  } else if (ruta === "nueva" && campo.name === "ramo") {
+    document.querySelector("#familia").textContent = familias[campo.value];
+  } else if (campo.dataset.rol && preparable(actual)) {
+    seleccion[campo.dataset.rol][Number(campo.dataset.indice)] = campo.value;
+  } else if (campo.hasAttribute("data-doc") && preparable(actual)) {
+    actual.documentos[Number(campo.dataset.doc)].adjuntar = campo.checked;
+    document.querySelector("#comunicaciones").innerHTML = comunicaciones(actual);
+    anunciar("Se actualizó la vista previa según el alcance y la selección del documento.");
+  }
 });
 
-startVisit();
-renderEditor();
-document.querySelectorAll(".js-panel").forEach((panel) => { panel.hidden = false; });
+pantalla.addEventListener("click", (event) => {
+  const b = event.target.closest("button, a");
+  if (!b) return;
+  if (b.dataset.abrir) {
+    elegir(casos.find((c) => c.codigo === b.dataset.abrir));
+    return ir("demo");
+  }
+  if (b.dataset.copiar) return copiar(b.dataset.copiar);
+  if (b.dataset.preparar && editable(actual)) {
+    const mensaje = actual.mensajes.find((m) => m.id === b.dataset.preparar && m.tipo === "Respuesta" && m.detectado && !m.revision);
+    if (!mensaje) return;
+    actual.mensajes.forEach((m) => { m.preparada = m === mensaje; });
+    mostrar();
+    pantalla.querySelector('[name="respuesta"]').focus();
+    return;
+  }
+  if (b.dataset.recordar) {
+    const fila = actual.relaciones.find((f) => f.id === b.dataset.recordar);
+    if (!fila || !editable(actual) || !permiteSeguimiento(actual, fila)) return;
+    const nombre = compania(fila.id).nombre;
+    fila.seguimiento = {
+      ...destinatarios(fila), asunto: "Seguimiento de reserva · " + actual.codigo + " · " + actual.cliente,
+      cuerpo: "Equipo de " + nombre + ",\n\nLes consulto si tienen novedades sobre la reserva " + actual.codigo + " de " + actual.cliente + ".\n\nGracias.",
+    };
+    anotar(actual, "Borrador de seguimiento preparado · " + nombre);
+    return ir("seguimiento", "Borrador de seguimiento listo para revisión · " + nombre + ".");
+  }
+  if (ruta === "inicio" && b.getAttribute("href") === "#demo") elegir(casos[0]);
+  if (b.getAttribute("href")?.split("/")[0] === "#aseguradoras" && ruta === "demo") seleccion = seleccionGuardada();
+  switch (b.dataset.accion) {
+    case "limpiar":
+      filtros = filtrosIniciales();
+      mostrar();
+      document.querySelector("#buscar").focus();
+      break;
+    case "buscar-mensajes": {
+      if (!editable(actual)) return;
+      const limite = Date.now() - 7 * 86400000;
+      for (const m of actual.mensajes) if (Date.parse(m.fecha) >= limite) m.detectado = true;
+      buscados.add(actual.codigo);
+      const n = actual.mensajes.filter((m) => m.detectado && !m.revision).length;
+      ir("seguimiento", n === 1 ? "1 candidato pendiente de revisión." : n + " candidatos pendientes de revisión.");
+      break;
+    }
+    case "ejemplo-seguimiento":
+      elegir(casos.find((c) => c.codigo === "DEMO-102"));
+      ir("seguimiento");
+      break;
+  }
+});
+
+document.querySelector("#reiniciar").addEventListener("click", () => {
+  iniciar();
+  ir("inicio", "Se restauraron los expedientes de ejemplo.");
+});
+document.querySelector(".skip").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.querySelector("#contenido").focus();
+});
+window.addEventListener("hashchange", () => mostrar());
+iniciar();
+if (location.hash === "#seguimiento") elegir(casos[1]);
+mostrar(true);
