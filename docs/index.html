@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Reserva Broker · Tomás Pagniez</title>
+  <meta name="description" content="Un caso de estudio sobre cómo reunir el expediente de una reserva de mercado y preparar un borrador para revisión. Probá la demo con datos ficticios.">
+  <link rel="icon" href="assets/marca.png" type="image/png">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Ir al contenido</a>
+  <header class="site-header shell">
+    <a class="wordmark" href="./">
+      <span class="mark" aria-hidden="true"></span>
+      Reserva Broker
+    </a>
+    <nav aria-label="Secciones">
+      <a href="#demo">Demo</a>
+      <a href="#decisiones">Decisiones</a>
+      <a href="#arquitectura">Arquitectura</a>
+    </nav>
+  </header>
+
+  <main id="contenido" class="shell" tabindex="-1">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-text">
+        <h1 id="titulo">Del expediente al borrador, <em>en un solo lugar</em></h1>
+        <p class="lede">Una reserva reúne compañías, antecedentes y correos. Si quedan dispersos, cuesta saber qué está listo para revisar.</p>
+        <a class="button primary hero-cta" href="#demo">
+          Probar la demo <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+        <p class="byline">Tomás Pagniez · Caso de estudio</p>
+      </div>
+      <figure class="hero-figure">
+        <img src="assets/deposito-industrial.webp" alt="Depósito industrial ficticio con un portón abierto y luz sobre la fachada" width="1536" height="1024" fetchpriority="high">
+        <figcaption>Escenario ficticio · Incendio industrial</figcaption>
+      </figure>
+    </section>
+
+    <section id="demo" class="demo-section" aria-labelledby="demo-titulo" tabindex="-1">
+      <p class="demo-label">Demo interactiva · datos ficticios</p>
+      <h2 id="demo-titulo">Prepará una reserva</h2>
+      <p class="section-intro">Elegí un caso, seleccioná una compañía y prepará un borrador para revisar.</p>
+
+      <noscript><p>Activá JavaScript para usar la demo interactiva.</p></noscript>
+
+      <div id="demo-panel" class="workspace" hidden>
+        <section class="rail" aria-labelledby="reservas-titulo">
+          <h3 id="reservas-titulo">Reservas</h3>
+          <div class="filters">
+            <div class="field">
+              <label for="buscar">Buscar una reserva</label>
+              <input id="buscar" type="search" placeholder="Nombre o código" autocomplete="off">
+            </div>
+            <div class="filter-pair">
+              <div class="field">
+                <label for="ramo">Ramo</label>
+                <select id="ramo">
+                  <option value="">Todos</option>
+                  <option>Incendio</option>
+                  <option>Transporte</option>
+                  <option>Construcción</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado">
+                  <option value="">Todos</option>
+                  <option>En análisis</option>
+                  <option>Pendiente</option>
+                  <option>En revisión</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p class="visually-hidden" id="resultados-aviso" role="status"></p>
+          <ul id="reservas" class="case-list" aria-label="Reservas de ejemplo"></ul>
+          <div id="sin-resultados" class="empty-list" hidden>
+            <p>No hay reservas que coincidan con los filtros.</p>
+            <button class="text-button" type="button" id="limpiar-filtros">Limpiar filtros</button>
+          </div>
+        </section>
+
+        <div class="detail">
+          <p id="elegir-reserva" class="empty-detail" hidden>Elegí una reserva de la lista para preparar su expediente.</p>
+          <form id="expediente" novalidate>
+            <header class="detail-header">
+              <div>
+                <h3 id="reserva-titulo" tabindex="-1"></h3>
+                <p id="reserva-codigo" class="case-meta"></p>
+              </div>
+              <button id="reiniciar" type="button" class="text-button">Reiniciar</button>
+            </header>
+
+            <div class="field">
+              <label for="compania">Compañía</label>
+              <select id="compania" aria-describedby="compania-error" required></select>
+              <p id="compania-error" class="field-error" role="alert"></p>
+            </div>
+
+            <fieldset class="attachments">
+              <legend>Antecedentes</legend>
+              <div id="antecedentes"></div>
+            </fieldset>
+
+            <div class="draft-actions">
+              <button class="button primary" type="submit">Generar borrador</button>
+              <p id="borrador-aviso" class="draft-status" role="status"></p>
+            </div>
+
+            <section id="borrador" class="draft" aria-labelledby="borrador-titulo" hidden>
+              <header class="draft-header">
+                <h4 id="borrador-titulo">Borrador</h4>
+                <button type="button" class="text-button" id="copiar">
+                  <span class="copy-icon" aria-hidden="true"></span>Copiar
+                </button>
+              </header>
+              <div id="borrador-texto">
+                <dl class="draft-fields">
+                  <div><dt>Para</dt><dd id="borrador-para"></dd></div>
+                  <div><dt>Asunto</dt><dd id="borrador-asunto"></dd></div>
+                </dl>
+                <p class="draft-message" id="borrador-cuerpo"></p>
+              </div>
+              <p id="copiar-aviso" class="draft-status" role="status"></p>
+            </section>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="decisiones" class="decisions" aria-labelledby="decisiones-titulo">
+      <h2 id="decisiones-titulo">Decisiones de diseño</h2>
+      <dl>
+        <div><dt>Expediente en contexto</dt><dd>Reuní la compañía, los destinatarios y los antecedentes en la vista de la reserva para que puedan revisarse juntos.</dd></div>
+        <div><dt>Trazabilidad por reserva</dt><dd>La referencia del expediente acompaña cada borrador y permite volver al contexto de la gestión.</dd></div>
+        <div><dt>Revisión humana</dt><dd>La herramienta prepara el borrador. La persona que gestiona la reserva decide qué ajustar y cuándo enviarlo.</dd></div>
+      </dl>
+    </section>
+
+    <section id="arquitectura" class="architecture" aria-labelledby="arquitectura-titulo">
+      <div>
+        <h2 id="arquitectura-titulo">Arquitectura del producto</h2>
+        <p>La demo recrea el recorrido en el navegador. Estos son los componentes del proyecto original.</p>
+      </div>
+      <dl>
+        <div><dt>Power Apps Canvas</dt><dd>Reúne el expediente en una vista de trabajo.</dd></div>
+        <div><dt>Power Automate</dt><dd>Coordina pasos y prepara el borrador.</dd></div>
+        <div><dt>SharePoint</dt><dd>Conserva los registros y los documentos.</dd></div>
+        <div><dt>Outlook</dt><dd>Permite revisar y enviar el correo manualmente.</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer shell">Reserva Broker · Tomás Pagniez</footer>
+</body>
+</html>
