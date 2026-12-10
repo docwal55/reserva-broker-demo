@@ -4,163 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Reserva Broker · Gestión de consultas · Tomás Pagniez</title>
-  <meta name="description" content="Prepará consultas a varias compañías desde un mismo expediente. Probá cómo reutilizar antecedentes y retomar los borradores pendientes de revisión.">
+  <title>Reserva Broker · Reservas de mercado · Tomás Pagniez</title>
+  <meta name="description" content="Probá la gestión de una reserva de mercado, desde la solicitud y los destinatarios por aseguradora hasta los borradores, el seguimiento de correos y el cierre.">
   <link rel="canonical" href="https://docwal55.github.io/reserva-broker-demo/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Reserva Broker · Menos carga repetida por consulta">
-  <meta property="og:description" content="Una bandeja para abrir el expediente, reutilizar antecedentes y ver qué borrador falta preparar para cada compañía. Demo con datos ficticios.">
+  <meta property="og:title" content="Reserva Broker · Gestión de reservas de mercado">
+  <meta property="og:description" content="Un expediente por reserva, un borrador por aseguradora y un registro de los envíos y respuestas confirmados. Caso de estudio de Tomás Pagniez.">
   <meta property="og:url" content="https://docwal55.github.io/reserva-broker-demo/">
-  <meta property="og:image" content="https://docwal55.github.io/reserva-broker-demo/assets/portada.jpg?v=gestion">
+  <meta property="og:image" content="https://docwal55.github.io/reserva-broker-demo/assets/portada.jpg?v=reservas">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Reserva Broker y su bandeja de trabajo con tres expedientes ficticios en distintos estados de preparación.">
+  <meta property="og:image:alt" content="Inicio de la demo con búsqueda por cliente o código, Mis reservas y el próximo paso de cada expediente ficticio.">
   <link rel="icon" href="assets/marca.png" type="image/png">
   <link rel="stylesheet" href="estilos.css">
-  <script src="demo.js" defer></script>
+  <script type="module" src="demo.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Ir al contenido</a>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="wordmark" href="#bandeja"><span class="mark" aria-hidden="true"></span>Reserva Broker</a>
-      <nav aria-label="Secciones">
-        <a href="#bandeja">Bandeja</a>
-        <a href="#demo">Preparación</a>
-        <a href="#seguimiento">Seguimiento</a>
-      </nav>
-      <span class="demo-label">Demo interactiva · datos ficticios</span>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="site-head">
+    <div class="shell mast">
+      <a class="brand" href="#inicio"><img src="assets/marca.png" alt="" width="27" height="27">Reserva Broker</a>
+      <span class="signature">Caso de estudio de Tomás Pagniez</span>
+      <span class="sample">Demo interactiva · datos ficticios</span>
     </div>
   </header>
-
-  <main id="contenido" tabindex="-1">
-    <section id="bandeja" class="opening shell" aria-labelledby="titulo">
-      <div class="opening-copy">
-        <h1 id="titulo">Prepará consultas <em>sin repetir la carga.</em></h1>
-        <p class="lede">Buscar contactos y volver a copiar los mismos antecedentes lleva tiempo. Abrí el expediente una vez y usalo para preparar la consulta de cada compañía.</p>
-        <a class="button primary" href="#demo">Probar la demo <span aria-hidden="true">→</span></a>
-        <p class="byline">Un caso de estudio de <strong>Tomás Pagniez</strong></p>
-      </div>
-
-      <section class="inbox" aria-labelledby="reservas-titulo">
-        <header class="inbox-head">
-          <span class="tray-icon" aria-hidden="true"></span>
-          <h2 id="reservas-titulo">Bandeja de reservas</h2>
-        </header>
-        <noscript><p>Activá JavaScript para abrir los expedientes de la demo.</p></noscript>
-        <div class="inbox-body js-panel" hidden>
-          <div class="filter-row">
-            <div class="search-field">
-              <label class="visually-hidden" for="buscar">Buscar una reserva</label>
-              <input id="buscar" type="search" placeholder="Nombre o referencia" autocomplete="off">
-            </div>
-            <details id="filtros" class="filters">
-              <summary>Filtros</summary>
-              <div class="filter-options">
-                <div class="field">
-                  <label for="ramo">Ramo</label>
-                  <select id="ramo">
-                    <option value="">Todos</option>
-                    <option>Incendio</option><option>Transporte</option><option>Construcción</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="estado">Estado de preparación</label>
-                  <select id="estado">
-                    <option value="">Todos</option>
-                    <option>Pendiente</option><option>En preparación</option><option>Para revisar</option>
-                  </select>
-                </div>
-                <button class="text-button" type="button" id="limpiar-filtros">Limpiar filtros</button>
-              </div>
-            </details>
-          </div>
-          <div class="list-labels" aria-hidden="true"><span>Expediente</span><span>Borradores listos</span></div>
-          <ul id="reservas" class="case-list" aria-label="Abrir un expediente"></ul>
-          <div id="sin-resultados" class="empty-list" hidden>
-            <p>No hay reservas que coincidan con los filtros.</p>
-            <button class="text-button" type="button" id="mostrar-todas">Mostrar todas</button>
-          </div>
-          <p id="resultados-aviso" class="list-count" role="status"></p>
-        </div>
-      </section>
-    </section>
-
-    <section id="demo" class="preparation shell" aria-labelledby="demo-titulo" tabindex="-1">
-      <div class="section-heading">
-        <div>
-          <h2 id="demo-titulo">Preparación de la consulta</h2>
-          <p>Al elegir la compañía se completa el destinatario. Para la siguiente podés reutilizar los antecedentes y ajustar la selección.</p>
-        </div>
-        <button id="reiniciar" type="button" class="text-button js-panel" hidden>Reiniciar demo</button>
-      </div>
-
-      <details id="arquitectura" class="case-note">
-        <summary id="decisiones">Cómo se implementó en el proyecto original</summary>
-        <p>Reuní la referencia y los antecedentes en un expediente de SharePoint. La persona elige la compañía y los documentos en Power Apps Canvas. Power Automate prepara el borrador y la persona lo revisa en Outlook antes de decidir el envío. En esta demo, el recorrido se reproduce con datos ficticios en el navegador.</p>
-      </details>
-
-      <div class="workdesk js-panel" hidden>
-        <form id="expediente" novalidate>
-          <header class="case-heading">
-            <p id="reserva-codigo" class="ref"></p>
-            <h3 id="reserva-titulo" tabindex="-1"></h3>
-          </header>
-          <div class="field">
-            <label for="compania">Compañía</label>
-            <select id="compania" aria-describedby="compania-error" required></select>
-            <p id="compania-error" class="field-error" role="alert"></p>
-          </div>
-          <fieldset class="attachments" id="seleccion-documental">
-            <legend>Antecedentes del expediente</legend>
-            <p id="elegir-compania" class="hint">Elegí una compañía para marcar sus antecedentes.</p>
-            <div id="antecedentes"></div>
-            <button id="reutilizar" type="button" class="text-button" hidden></button>
-            <p id="reuso-aviso" class="hint" role="status"></p>
-          </fieldset>
-          <button class="button primary" type="submit">Generar borrador <span aria-hidden="true">→</span></button>
-        </form>
-
-        <section class="mail" aria-labelledby="borrador-titulo">
-          <header class="mail-head">
-            <h3 id="borrador-titulo" tabindex="-1">Borrador de correo</h3>
-            <button type="button" class="text-button" id="copiar" hidden>Copiar</button>
-          </header>
-          <div id="borrador-texto">
-            <dl class="mail-fields">
-              <div><dt>Para</dt><dd id="borrador-para"></dd></div>
-              <div><dt>Asunto</dt><dd id="borrador-asunto"></dd></div>
-            </dl>
-            <p id="borrador-cuerpo" class="mail-message" hidden></p>
-          </div>
-          <p id="borrador-vacio" class="mail-empty">Al generar el borrador vas a poder revisar y copiar el texto completo.</p>
-          <p id="borrador-aviso" class="notice" role="status"></p>
-          <p id="copiar-aviso" class="hint" role="status"></p>
-          <a class="follow-link" href="#seguimiento">Ver seguimiento por compañía <span aria-hidden="true">↓</span></a>
-        </section>
-      </div>
-
-    </section>
-
-    <section id="seguimiento" class="tracking" aria-labelledby="seguimiento-titulo" tabindex="-1">
-      <div class="shell tracking-grid">
-        <div class="tracking-intro">
-          <h2 id="seguimiento-titulo">Seguimiento <em>por compañía.</em></h2>
-          <p>Ves qué consulta falta preparar y podés volver a un borrador para revisarlo antes de decidir el envío.</p>
-          <a class="back-link" href="#bandeja">Volver a la bandeja <span aria-hidden="true">↑</span></a>
-        </div>
-        <div class="ledger js-panel" hidden>
-          <p id="seguimiento-expediente" class="ref"></p>
-          <h3 id="seguimiento-conteo"></h3>
-          <progress id="progreso" aria-label="Borradores preparados"></progress>
-          <ul id="seguimiento-companias" aria-label="Estado y próxima tarea por compañía"></ul>
-          <p class="session-note">El avance se conserva mientras esta página está abierta.</p>
-        </div>
-      </div>
-    </section>
+  <main class="shell" id="contenido" tabindex="-1">
+    <nav id="ruta" aria-label="Ubicación" hidden></nav>
+    <div id="pantalla"></div>
+    <noscript><h1>Gestión de reservas de mercado</h1><p>Activá JavaScript para probar la solicitud, los borradores por aseguradora y el seguimiento en tu navegador.</p></noscript>
+    <p id="aviso" class="visually-hidden" role="status" aria-live="polite"></p>
   </main>
-  <footer class="site-footer shell"><span>Reserva Broker</span><span>Tomás Pagniez</span></footer>
+  <footer class="site-foot"><div class="shell foot-inner">
+    <span>Tomás Pagniez · Caso de estudio</span>
+    <span>Los cambios duran mientras esta página está abierta.</span>
+    <button class="link-btn" id="reiniciar" type="button">Reiniciar demo</button>
+  </div></footer>
 </body>
 </html>
