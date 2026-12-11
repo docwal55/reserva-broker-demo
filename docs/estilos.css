@@ -204,9 +204,6 @@ summary { padding: .63rem 0; min-height: 2.75rem; width: fit-content; font-weigh
 .bi-metricas dd { margin: .22rem 0; font-size: clamp(1.6rem,3vw,2.5rem); font-weight: 650; line-height: 1.1; letter-spacing: -.05em; }
 .bi-metricas { background: var(--wash); border: 1px solid var(--line); border-radius: .5rem; }
 .bi-metricas dd { color: var(--blue); }
-.preferencias { padding-block: .75rem 1.25rem; border-top: 1px solid var(--line); }
-.preferencias p { max-width: 65ch; margin: .45rem 0 .65rem; font-size: .9rem; }
-.preferencias .btn { min-width: 6rem; }
 .bi-metricas small, .bi-agenda small, .bi-mercado small, .bi-origen small, .bi-nota { color: var(--quiet); }
 .bi-columnas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
 .bi-columnas .panel, .bi-brokers { padding: clamp(.95rem,1.5vw,1.35rem); }
