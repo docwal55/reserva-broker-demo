@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Reserva Broker · Reservas de mercado · Tomás Pagniez</title>
-  <meta name="description" content="Probá la gestión de una reserva de mercado, desde la solicitud y los destinatarios por aseguradora hasta los borradores, el seguimiento de correos y el cierre.">
+  <title>Reserva Broker · Cartera y seguimiento · Tomás Pagniez</title>
+  <meta name="description" content="Caso profesional de Tomás Pagniez. Explorá los negocios por broker, las respuestas de aseguradoras y el seguimiento de cuentas con una cartera ficticia.">
   <link rel="canonical" href="https://docwal55.github.io/reserva-broker-demo/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Reserva Broker · Gestión de reservas de mercado">
-  <meta property="og:description" content="Un expediente por reserva, un borrador por aseguradora y un registro de los envíos y respuestas confirmados. Caso de estudio de Tomás Pagniez.">
+  <meta property="og:title" content="Reserva Broker · La cartera y sus pendientes">
+  <meta property="og:description" content="Explorá un panel de cartera, abrí el expediente y comprobá cómo cambia al confirmar una respuesta. Caso profesional de Tomás Pagniez.">
   <meta property="og:url" content="https://docwal55.github.io/reserva-broker-demo/">
-  <meta property="og:image" content="https://docwal55.github.io/reserva-broker-demo/assets/portada.jpg?v=reservas">
+  <meta property="og:image" content="https://docwal55.github.io/reserva-broker-demo/assets/portada.jpg?v=cartera">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Inicio de la demo con búsqueda por cliente o código, Mis reservas y el próximo paso de cada expediente ficticio.">
+  <meta property="og:image:alt" content="Panel de cartera de la demo con filtros, seguimientos pendientes e indicadores de respuesta por aseguradora.">
   <link rel="icon" href="assets/marca.png" type="image/png">
   <link rel="stylesheet" href="estilos.css">
   <script type="module" src="demo.js"></script>
@@ -25,21 +25,40 @@
   <a class="skip" href="#contenido">Ir al contenido</a>
   <header class="site-head">
     <div class="shell mast">
-      <a class="brand" href="#inicio"><img src="assets/marca.png" alt="" width="27" height="27">Reserva Broker</a>
-      <span class="signature">Caso de estudio de Tomás Pagniez</span>
+      <a class="brand" href="#cartera"><img src="assets/marca.png" alt="" width="27" height="27">Reserva Broker</a>
+      <span class="signature"><span class="firma-intro">Caso de estudio de </span>Tomás Pagniez</span>
       <span class="sample">Demo interactiva · datos ficticios</span>
     </div>
   </header>
-  <main class="shell" id="contenido" tabindex="-1">
+  <div class="shell espacio-trabajo">
+  <nav class="nav-compacta" aria-label="Secciones">
+    <a href="#cartera" data-seccion="cartera">Panel de cartera</a>
+    <a href="#inicio" data-seccion="inicio">Mis reservas</a>
+    <a href="#seguimiento/DEMO-102" data-seccion="seguimiento">Seguimiento</a>
+    <a href="#caso" data-seccion="caso">Sobre el caso</a>
+  </nav>
+  <main id="contenido" tabindex="-1">
     <nav id="ruta" aria-label="Ubicación" hidden></nav>
     <div id="pantalla"></div>
-    <noscript><h1>Gestión de reservas de mercado</h1><p>Activá JavaScript para probar la solicitud, los borradores por aseguradora y el seguimiento en tu navegador.</p></noscript>
+    <noscript><h1>Reserva Broker · Tomás Pagniez</h1><p>Este caso de estudio reúne reservas, comunicaciones y seguimientos por aseguradora. Activá JavaScript para explorar el panel de cartera con datos ficticios.</p></noscript>
     <p id="aviso" class="visually-hidden" role="status" aria-live="polite"></p>
   </main>
+  </div>
   <footer class="site-foot"><div class="shell foot-inner">
     <span>Tomás Pagniez · Caso de estudio</span>
     <span>Los cambios duran mientras esta página está abierta.</span>
+    <button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button>
     <button class="link-btn" id="reiniciar" type="button">Reiniciar demo</button>
   </div></footer>
+  <section class="preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
+    <h2 id="titulo-preferencias" tabindex="-1">Medición de visitas</h2><p id="texto-visitas"></p>
+    <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
+    <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
+    <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
+  </section>
+  <template id="tag-simple">
+    <!-- 100% privacy-first analytics -->
+    <script data-collect-dnt="true" data-detect-404="true" async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+  </template>
 </body>
 </html>

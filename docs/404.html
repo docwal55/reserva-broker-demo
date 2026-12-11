@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <base href="/reserva-broker-demo/">
+  <title>404 · Página no encontrada · Reserva Broker</title>
+  <link rel="icon" href="assets/marca.png" type="image/png">
+  <link rel="stylesheet" href="estilos.css">
+  <script type="module" src="visitas.js"></script>
+</head>
+<body data-estado="404">
+  <header class="site-head"><div class="shell mast"><a class="brand" href="./">Reserva Broker</a></div></header>
+  <main class="shell"><div class="heading"><h1>Página no encontrada</h1>
+    <p>Podés continuar desde el panel de cartera o ir a la lista de reservas de la demo.</p></div>
+    <div class="actions"><a class="btn primary" href="./#cartera">Abrir el panel</a><a class="btn secondary" href="./#inicio">Mis reservas</a></div></main>
+  <footer class="site-foot"><div class="shell foot-inner"><span>Tomás Pagniez · Caso de estudio</span><button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button></div></footer>
+  <section class="preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
+    <h2 id="titulo-preferencias" tabindex="-1">Medición de visitas</h2><p id="texto-visitas"></p>
+    <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
+    <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
+    <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
+  </section>
+  <template id="tag-simple">
+    <!-- 100% privacy-first analytics -->
+    <script data-collect-dnt="true" data-detect-404="true" async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+  </template>
+</body>
+</html>

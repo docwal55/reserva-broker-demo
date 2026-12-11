@@ -5,11 +5,15 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'pruebas/**'
+      - 'package.json'
       - '.github/workflows/pages.yml'
   push:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'pruebas/**'
+      - 'package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -29,6 +33,27 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Probar los indicadores de cartera
+        run: node --test pruebas/cartera.test.mjs
+      - name: Configurar el flujo web de analítica
+        env:
+          GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+          POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+          POSTHOG_REGION: ${{ vars.POSTHOG_REGION }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, re
+          measurement_id = os.environ.get("GA4_MEASUREMENT_ID", "").strip()
+          if measurement_id and not re.fullmatch(r"G-[A-Z0-9]{4,20}", measurement_id):
+              raise SystemExit("GA4_MEASUREMENT_ID debe ser un ID público G- válido")
+          token = os.environ.get("POSTHOG_PROJECT_TOKEN", "").strip()
+          region = os.environ.get("POSTHOG_REGION", "").strip() or "us"
+          if (token and not re.fullmatch(r"phc_[A-Za-z0-9]+", token)) or region not in {"us", "eu"}:
+              raise SystemExit("Revisá el token público y la región de PostHog")
+          config = {"idMedicion": measurement_id, "tokenProducto": token, "regionProducto": region}
+          pathlib.Path("docs/config-visitas.js").write_text(
+              "".join(f"export const {name} = {json.dumps(value)};\n" for name, value in config.items()), encoding="utf-8")
+          PY
       - name: Empaquetar docs para Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
