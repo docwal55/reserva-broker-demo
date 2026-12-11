@@ -1,23 +1,11 @@
 import { idMedicion, tokenProducto, regionProducto } from "./config-visitas.js";
 
-const proveedores = [];
-if (/^G-[A-Z0-9]{4,20}$/.test(idMedicion)) proveedores.push("Google Analytics");
-if (/^phc_[A-Za-z0-9]+$/.test(tokenProducto) && ["us", "eu"].includes(regionProducto)) proveedores.push("PostHog");
-if (document.querySelector("#tag-simple")) proveedores.push("Simple Analytics");
-const configurado = proveedores.length > 0;
-const rutaCookie = new URL(".", import.meta.url).pathname;
-const clave = "rb_preferencia_visitas";
-const panel = document.querySelector("#preferencias");
-const boton = document.querySelector("#abrir-preferencias");
-const aviso = document.querySelector("#texto-visitas");
-const opciones = document.querySelector("#opciones-visitas");
-const seleccion = () => document.cookie.split(/;\s*/).find(p => p.startsWith(clave + "="))?.split("=")[1];
-let marco, listo = false, habilitado = false, seccion = "";
+const configurado = document.querySelector("#tag-simple") !== null ||
+  /^G-[A-Z0-9]{4,20}$/.test(idMedicion) ||
+  (/^phc_[A-Za-z0-9]+$/.test(tokenProducto) && ["us", "eu"].includes(regionProducto));
+const rechazoPrevio = document.cookie.split(/;\s*/).includes("rb_preferencia_visitas=no");
 const pendientes = new Set(), entregados = new Set();
-
-function cookie(nombre, valor, segundos) {
-  document.cookie = nombre + "=" + valor + "; Path=" + rutaCookie + "; Max-Age=" + segundos + "; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
-}
+let marco, listo = false;
 
 function contexto() {
   const query = new URLSearchParams(location.search);
@@ -32,8 +20,8 @@ function contexto() {
   return datos;
 }
 
-function vaciar() {
-  if (!listo || !habilitado) return;
+function enviarPendientes() {
+  if (!listo) return;
   for (const evento of pendientes) {
     marco.contentWindow.postMessage({ tipo: "rb-evento", evento, contexto: contexto() }, location.origin);
     entregados.add(evento);
@@ -42,77 +30,28 @@ function vaciar() {
 }
 
 export function medir(evento) {
-  if (!habilitado || entregados.has(evento)) return;
+  if (!marco || entregados.has(evento)) return;
   pendientes.add(evento);
-  vaciar();
+  enviarPendientes();
 }
 
 export function medirSeccion(ruta) {
-  seccion = ruta;
   const evento = { cartera: "panel_consultado", demo: "expediente_abierto", seguimiento: "seguimiento_consultado", caso: "caso_profesional_visto" }[ruta];
   if (evento) medir(evento);
 }
 
-function habilitar() {
-  if (!configurado || habilitado) return;
-  habilitado = true;
+if (configurado && !rechazoPrevio) {
   marco = document.createElement("iframe");
   marco.title = "Medición de visitas";
   marco.hidden = true;
   marco.referrerPolicy = "no-referrer";
   marco.src = new URL("medicion.html", import.meta.url).href;
+  window.addEventListener("message", ({ origin, source, data }) => {
+    if (origin === location.origin && source === marco.contentWindow && data?.tipo === "rb-listo") {
+      listo = true;
+      enviarPendientes();
+    }
+  });
   document.body.append(marco);
   medir("page_view");
-  medirSeccion(seccion);
 }
-
-function deshabilitar() {
-  habilitado = listo = false;
-  pendientes.clear();
-  marco?.remove();
-  marco = null;
-  for (const parte of document.cookie.split(/;\s*/)) {
-    const nombre = parte.split("=")[0];
-    if (/^rbcartera_|^rb_ph_sesion$/.test(nombre)) cookie(nombre, "", 0);
-  }
-}
-
-window.addEventListener("message", ({ origin, source, data }) => {
-  if (origin === location.origin && marco && source === marco.contentWindow && data?.tipo === "rb-listo") {
-    listo = true;
-    vaciar();
-  }
-});
-
-function mostrarPreferencias() {
-  panel.hidden = false;
-  opciones.hidden = !configurado;
-  const preferencia = seleccion();
-  const estado = preferencia === "si" ? "Aceptaste medir las visitas." : preferencia === "no" ? "Elegiste continuar sin medición." : "";
-  aviso.textContent = configurado
-    ? [estado, "Con tu permiso medimos visitas y pasos de la demo con " + new Intl.ListFormat("es").format(proveedores) + ". Simple Analytics cuenta visitas sin cookies. Los demás servicios habilitados pueden usar cookies propias. Podés retirar el permiso acá."].filter(Boolean).join(" ")
-    : "La medición de audiencia está desactivada. Podés explorar toda la demo.";
-  boton.setAttribute("aria-expanded", "true");
-  document.querySelector("#titulo-preferencias").focus();
-}
-function ocultarPreferencias() {
-  panel.hidden = true;
-  boton.setAttribute("aria-expanded", "false");
-  boton.focus();
-}
-boton.addEventListener("click", () => {
-  if (panel.hidden) mostrarPreferencias();
-  else ocultarPreferencias();
-});
-panel.addEventListener("click", ({ target }) => {
-  const eleccion = target.closest("[data-eleccion]")?.dataset.eleccion;
-  if (!eleccion) return;
-  if (eleccion !== "cerrar" && configurado) {
-    cookie(clave, eleccion, 15552000);
-    if (eleccion === "si") habilitar();
-    else deshabilitar();
-  }
-  ocultarPreferencias();
-});
-panel.addEventListener("keydown", e => { if (e.key === "Escape") ocultarPreferencias(); });
-if (configurado && seleccion() === "si") habilitar();

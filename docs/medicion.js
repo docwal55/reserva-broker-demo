@@ -24,8 +24,8 @@ function iniciarGoogle(ubicacion, contexto) {
   const origen = contexto.origen === "linkedin" ? "https://www.linkedin.com/" : "";
   window.dataLayer = [];
   window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
-  // La etiqueta puede emitir una vista al iniciarse. La demo envía su propia vista tras el consentimiento.
+  window.gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+  // La etiqueta puede emitir una vista al iniciarse. La demo envía una sola vista explícita al abrir la página.
   window.gtag("set", {
     send_page_view: false,
     cookie_domain: "none", cookie_path: new URL(".", import.meta.url).pathname, cookie_prefix: "rbcartera",
@@ -64,7 +64,7 @@ function enviarProducto(evento, ubicacion) {
 function activarSimple(ubicacion, contexto) {
   const original = parent.document.querySelector("#tag-simple")?.content.querySelector("script");
   if (!original || document.querySelector("#sa-activo")) return;
-  // El documento aislado conserva la URL pública depurada y se destruye al retirar el permiso.
+  // El documento aislado conserva la URL pública depurada durante todo el recorrido.
   history.replaceState(null, "", ubicacion);
   document.title = contexto.noEncontrada ? "404 · Reserva Broker" : "Reserva Broker";
   const script = document.createElement("script");
