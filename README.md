@@ -4,6 +4,8 @@ Caso profesional de Tomás Pagniez sobre el seguimiento de reservas de mercado. 
 
 [Probar la demo](https://docwal55.github.io/reserva-broker-demo/)
 
+[Reglas de publicación y especificaciones de seguridad](SEGURIDAD.md)
+
 ## Explorar la cartera
 
 1. En **Panel de cartera**, filtrá por ejecutivo responsable, ramo, aseguradora o fecha de creación de la reserva. Cada negocio se cuenta una sola vez. Los envíos y las respuestas se cuentan por pareja reserva–aseguradora.
