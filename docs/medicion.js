@@ -25,7 +25,11 @@ function iniciarGoogle(ubicacion, contexto) {
   window.dataLayer = [];
   window.gtag = function () { window.dataLayer.push(arguments); };
   window.gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
-  window.gtag("set", { cookie_domain: "none", cookie_path: new URL(".", import.meta.url).pathname, cookie_prefix: "rbcartera" });
+  // La etiqueta puede emitir una vista al iniciarse. La demo envía su propia vista tras el consentimiento.
+  window.gtag("set", {
+    send_page_view: false,
+    cookie_domain: "none", cookie_path: new URL(".", import.meta.url).pathname, cookie_prefix: "rbcartera",
+  });
   window.gtag("js", new Date());
   window.gtag("config", idMedicion, {
     send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,

@@ -15,13 +15,18 @@
   <main class="shell"><div class="heading"><h1>Página no encontrada</h1>
     <p>Podés continuar desde el panel de cartera o ir a la lista de reservas de la demo.</p></div>
     <div class="actions"><a class="btn primary" href="./#cartera">Abrir el panel</a><a class="btn secondary" href="./#inicio">Mis reservas</a></div></main>
-  <footer class="site-foot"><div class="shell foot-inner"><span>Tomás Pagniez · Caso de estudio</span><button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button></div></footer>
-  <section class="preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
-    <h2 id="titulo-preferencias" tabindex="-1">Medición de visitas</h2><p id="texto-visitas"></p>
-    <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
-    <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
-    <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
-  </section>
+  <footer class="site-foot">
+    <div class="shell foot-inner">
+      <span>Tomás Pagniez · Caso de estudio</span>
+      <button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button>
+    </div>
+    <section class="shell preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
+      <h2 id="titulo-preferencias" tabindex="-1">Preferencias de medición</h2><p id="texto-visitas"></p>
+      <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
+      <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
+      <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
+    </section>
+  </footer>
   <template id="tag-simple">
     <!-- 100% privacy-first analytics -->
     <script data-collect-dnt="true" data-detect-404="true" async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
