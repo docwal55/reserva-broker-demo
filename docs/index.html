@@ -44,18 +44,20 @@
     <p id="aviso" class="visually-hidden" role="status" aria-live="polite"></p>
   </main>
   </div>
-  <footer class="site-foot"><div class="shell foot-inner">
-    <span>Tomás Pagniez · Caso de estudio</span>
-    <span>Los cambios duran mientras esta página está abierta.</span>
-    <button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button>
-    <button class="link-btn" id="reiniciar" type="button">Reiniciar demo</button>
-  </div></footer>
-  <section class="preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
-    <h2 id="titulo-preferencias" tabindex="-1">Medición de visitas</h2><p id="texto-visitas"></p>
-    <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
-    <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
-    <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
-  </section>
+  <footer class="site-foot">
+    <div class="shell foot-inner">
+      <span>Tomás Pagniez · Caso de estudio</span>
+      <span>Los cambios duran mientras esta página está abierta.</span>
+      <button class="link-btn" id="abrir-preferencias" type="button" aria-controls="preferencias" aria-expanded="false">Privacidad y cookies</button>
+      <button class="link-btn" id="reiniciar" type="button">Reiniciar demo</button>
+    </div>
+    <section class="shell preferencias" id="preferencias" aria-labelledby="titulo-preferencias" hidden>
+      <h2 id="titulo-preferencias" tabindex="-1">Preferencias de medición</h2><p id="texto-visitas"></p>
+      <div class="actions"><span id="opciones-visitas"><button type="button" class="btn secondary" data-eleccion="no">Rechazar</button>
+      <button type="button" class="btn secondary" data-eleccion="si">Aceptar</button></span>
+      <button class="link-btn" type="button" data-eleccion="cerrar">Cerrar</button></div>
+    </section>
+  </footer>
   <template id="tag-simple">
     <!-- 100% privacy-first analytics -->
     <script data-collect-dnt="true" data-detect-404="true" async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>

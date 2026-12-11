@@ -84,7 +84,7 @@ window.addEventListener("message", ({ origin, source, data }) => {
   }
 });
 
-function preferencias(abiertoPorUsuario) {
+function mostrarPreferencias() {
   panel.hidden = false;
   opciones.hidden = !configurado;
   const preferencia = seleccion();
@@ -93,14 +93,17 @@ function preferencias(abiertoPorUsuario) {
     ? [estado, "Con tu permiso medimos visitas y pasos de la demo con " + new Intl.ListFormat("es").format(proveedores) + ". Simple Analytics cuenta visitas sin cookies. Los demás servicios habilitados pueden usar cookies propias. Podés retirar el permiso acá."].filter(Boolean).join(" ")
     : "La medición de audiencia está desactivada. Podés explorar toda la demo.";
   boton.setAttribute("aria-expanded", "true");
-  if (abiertoPorUsuario) document.querySelector("#titulo-preferencias").focus();
+  document.querySelector("#titulo-preferencias").focus();
 }
-function ocultar(foco) {
+function ocultarPreferencias() {
   panel.hidden = true;
   boton.setAttribute("aria-expanded", "false");
-  if (foco) boton.focus();
+  boton.focus();
 }
-boton.addEventListener("click", () => preferencias(true));
+boton.addEventListener("click", () => {
+  if (panel.hidden) mostrarPreferencias();
+  else ocultarPreferencias();
+});
 panel.addEventListener("click", ({ target }) => {
   const eleccion = target.closest("[data-eleccion]")?.dataset.eleccion;
   if (!eleccion) return;
@@ -109,8 +112,7 @@ panel.addEventListener("click", ({ target }) => {
     if (eleccion === "si") habilitar();
     else deshabilitar();
   }
-  ocultar(true);
+  ocultarPreferencias();
 });
-panel.addEventListener("keydown", e => { if (e.key === "Escape") ocultar(true); });
+panel.addEventListener("keydown", e => { if (e.key === "Escape") ocultarPreferencias(); });
 if (configurado && seleccion() === "si") habilitar();
-else if (configurado && seleccion() !== "no") preferencias(false);
