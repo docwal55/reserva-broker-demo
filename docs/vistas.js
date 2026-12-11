@@ -186,12 +186,12 @@ export function seguimiento(c, buscado) {
     ${!c.mensajes.length && editable(c) && c.codigo !== "DEMO-102" ? boton("ejemplo-seguimiento","Abrir DEMO-102 con correos de ejemplo","text") : ""}</section>
     <section class="panel"><h2>Estado de las aseguradoras</h2><ul class="plain">${c.relaciones.map((f) => filaSeguimiento(c,f)).join("") || '<li class="empty">Sin aseguradoras guardadas.</li>'}</ul></section>
     <details class="context"><summary>Ver estado e historial</summary>${historial(c)}</details>
-    <div class="actions">${editable(c) ? enlace("cierre","Cerrar reserva","primary") : ""}${enlace("demo","Volver al detalle","text")}</div>`;
+    <div class="actions">${editable(c) ? enlace("cierre","Cerrar reserva","primary") : ""}${enlace("cartera","Ver el panel de cartera")}${enlace("demo","Volver al detalle","text")}</div>`;
 }
 
 export function cierre(c) {
   if (c.cierre) return `${titulo("Reserva cerrada", c.cliente)}<section class="panel narrow"><h2>Resultado registrado</h2><dl class="facts">${info("Código",c.codigo)}${info("Resultado final",c.cierre.resultado)}${info("Fecha de cierre",fecha(c.cierre.fecha))}</dl>${historial(c)}</section>
-    <div class="actions">${enlace("inicio","Volver a mis reservas","primary")}${enlace("demo","Consultar detalle","text")}</div>`;
+    <div class="actions">${enlace("cartera","Ver el resultado en cartera","primary")}${enlace("inicio","Volver a mis reservas")}${enlace("demo","Consultar detalle","text")}</div>`;
   return `${titulo("Cerrar reserva", "El cierre registra el resultado y la fecha de esta reserva.")}<form id="cerrar" class="panel narrow" novalidate>
     <h2>Resultado de la reserva</h2><div class="form-grid"><label>Resultado final<select name="resultado" required>${opcion("","","Seleccioná resultado")}${resultados.map((r) => opcion(r,"")).join("")}</select></label>
     <label>Fecha y hora de cierre (UTC)<input name="fecha" required value="${new Date().toISOString()}"></label></div>

@@ -1,0 +1,8 @@
+{
+  "name": "reserva-broker-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test pruebas/cartera.test.mjs"
+  }
+}

@@ -1,12 +1,18 @@
 import { anotar, compania, destinatarios, ejemplos, familias, nuevoExpediente, opciones, prepararCorreo, relacion, respuestas, resultados, permiteSeguimiento } from "./reservas.js";
 import { alta, aseguradoras, borradores, cierre, comunicaciones, contactos, detalle, editable, etapas, h, inicio, lista, preparable, previsualizar, seguimiento } from "./vistas.js";
+import { filtrosCartera, panelCartera, resultadosCartera } from "./cartera.js";
+import { casoProfesional, actualizarAhorro } from "./caso.js";
+import { medir, medirSeccion } from "./visitas.js";
 
 const pantalla = document.querySelector("#pantalla");
 const aviso = document.querySelector("#aviso");
 const filtrosIniciales = () => ({ query: "", vista: "mis", estado: "", responsable: "" });
 const nombres = { inicio: "Inicio", nueva: "Nueva reserva", demo: "Detalle", aseguradoras: "Aseguradoras y destinatarios", destinatarios: "Destinatarios", "vista-previa": "Vista previa y documentos", borradores: "Revisar y crear borradores", seguimiento: "Seguimiento", cierre: "Cierre" };
 const aliases = { bandeja: "inicio", preparacion: "demo", decisiones: "inicio", arquitectura: "inicio" };
+Object.assign(nombres, { cartera: "Panel de cartera", caso: "Sobre el caso" });
+const globales = new Set(["inicio", "nueva", "cartera", "caso"]);
 let casos, actual, filtros, seleccion, ruta;
+let filtrosBI;
 let buscados, recienGenerado;
 let pendiente = "";
 
@@ -14,6 +20,7 @@ function iniciar() {
   casos = ejemplos();
   actual = casos[0];
   filtros = filtrosIniciales();
+  filtrosBI = filtrosCartera();
   seleccion = null;
   buscados = new Set();
   recienGenerado = "";
@@ -27,7 +34,7 @@ function seleccionGuardada() {
   return Object.fromEntries(actual.relaciones.map((f) => [f.id, [...f.roles]]));
 }
 function hashDestino(destino) {
-  return "#" + destino + (["inicio", "nueva"].includes(destino) ? "" : "/" + actual.codigo);
+  return "#" + destino + (globales.has(destino) ? "" : "/" + actual.codigo);
 }
 function ir(destino, mensaje = "") {
   pendiente = mensaje;
@@ -55,8 +62,8 @@ function refrescarInicio() {
 
 function mostrar(inicial = false) {
   const [fragmento, codigo] = location.hash.slice(1).split("/");
-  ruta = Object.hasOwn(nombres, fragmento) ? fragmento : (Object.hasOwn(aliases, fragmento) ? aliases[fragmento] : "inicio");
-  if (codigo && !["inicio", "nueva"].includes(ruta)) {
+  ruta = Object.hasOwn(nombres, fragmento) ? fragmento : (Object.hasOwn(aliases, fragmento) ? aliases[fragmento] : "cartera");
+  if (codigo && !globales.has(ruta)) {
     const encontrado = casos.find((c) => c.codigo === codigo);
     if (!encontrado) {
       pendiente = "Este expediente ya no está en la sesión. Podés abrir un ejemplo de Mis reservas.";
@@ -71,12 +78,25 @@ function mostrar(inicial = false) {
   if (ruta === "cierre" && !editable(actual) && !actual.cierre) ruta = "demo";
 
   const breadcrumb = document.querySelector("#ruta");
-  breadcrumb.hidden = ruta === "inicio";
+  breadcrumb.hidden = ["inicio", "caso", "cartera"].includes(ruta);
   if (!breadcrumb.hidden) {
     const expediente = !["nueva","demo"].includes(ruta) ? `<span aria-hidden="true">/</span><a href="#demo">${h(actual.codigo)} · ${h(actual.cliente)}</a>` : "";
     breadcrumb.innerHTML = `<a href="#inicio">Inicio</a>${expediente}<span aria-hidden="true">/</span><span aria-current="page">${h(nombres[ruta])}</span>`;
   }
+  for (const link of document.querySelectorAll(".nav-compacta a")) {
+    const destino = link.dataset.seccion;
+    const activa = destino === ruta || (destino === "inicio" && !["cartera", "caso", "seguimiento"].includes(ruta));
+    if (activa) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+    if (destino === "seguimiento") link.href = "#seguimiento/" + (globales.has(ruta) ? "DEMO-102" : actual.codigo);
+  }
+  pantalla.dataset.ruta = ruta;
   switch (ruta) {
+    case "cartera":
+      pantalla.innerHTML = panelCartera(casos, filtrosBI);
+      document.querySelector("#resultado-bi").innerHTML = resultadosCartera(casos, filtrosBI);
+      break;
+    case "caso": pantalla.innerHTML = casoProfesional(); actualizarAhorro(pantalla); break;
     case "inicio": pantalla.innerHTML = inicio(filtros, casos); refrescarInicio(); break;
     case "nueva": pantalla.innerHTML = alta(); break;
     case "demo": pantalla.innerHTML = detalle(actual); break;
@@ -89,7 +109,7 @@ function mostrar(inicial = false) {
   }
   const paso = { nueva: 0, aseguradoras: 1, destinatarios: 1, "vista-previa": 2, borradores: 2 }[ruta];
   if (paso !== undefined) pantalla.querySelector(".heading").insertAdjacentHTML("afterend", etapas(paso));
-  if (!["inicio", "nueva"].includes(ruta)) {
+  if (!globales.has(ruta)) {
     for (const a of document.querySelectorAll('#ruta a[href^="#"], #pantalla a[href^="#"]')) {
       const siguiente = a.getAttribute("href").slice(1);
       if (nombres[siguiente]) a.setAttribute("href", hashDestino(siguiente));
@@ -107,6 +127,7 @@ function mostrar(inicial = false) {
     pantalla.querySelector("h1").focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }
+  medirSeccion(ruta);
 }
 
 function crearReserva(form) {
@@ -226,10 +247,13 @@ function confirmarMensaje(form, rechazar) {
       }
       if (form.elements.condiciones.value.trim()) fila.condiciones = form.elements.condiciones.value.trim();
       fila.respuesta = form.elements.respuesta.value;
+      medir("respuesta_confirmada");
+      if (!fila.primeraRespuesta || mensaje.fecha < fila.primeraRespuesta) fila.primeraRespuesta = mensaje.fecha;
       fila.vence = "";
       texto = "Respuesta confirmada · " + fila.respuesta;
     } else {
       fila.envio = true;
+      if (!fila.fechaEnvio || mensaje.fecha < fila.fechaEnvio) fila.fechaEnvio = mensaje.fecha;
       texto = "Envío confirmado";
     }
     mensaje.revision = "Confirmado";
@@ -270,6 +294,7 @@ pantalla.addEventListener("submit", (event) => {
 });
 
 pantalla.addEventListener("input", (event) => {
+  if (event.target.closest("#estimador")) actualizarAhorro(pantalla);
   if (event.target.id === "buscar") {
     filtros.query = event.target.value;
     refrescarInicio();
@@ -278,7 +303,12 @@ pantalla.addEventListener("input", (event) => {
 pantalla.addEventListener("change", (event) => {
   const campo = event.target;
   campo.removeAttribute("aria-invalid");
-  if (ruta === "inicio" && ["vista","responsable","estado"].includes(campo.id)) {
+  if (ruta === "cartera" && Object.hasOwn(filtrosBI, campo.dataset.filtroBi)) {
+    filtrosBI[campo.dataset.filtroBi] = campo.value;
+    document.querySelector("#resultado-bi").innerHTML = resultadosCartera(casos, filtrosBI);
+    medir("cartera_filtrada");
+    anunciar("Se actualizó el panel con los filtros elegidos.");
+  } else if (ruta === "inicio" && ["vista","responsable","estado"].includes(campo.id)) {
     filtros[campo.id] = campo.value;
     if (campo.id === "vista") {
       const responsable = document.querySelector("#responsable");
@@ -329,6 +359,12 @@ pantalla.addEventListener("click", (event) => {
   if (ruta === "inicio" && b.getAttribute("href") === "#demo") elegir(casos[0]);
   if (b.getAttribute("href")?.split("/")[0] === "#aseguradoras" && ruta === "demo") seleccion = seleccionGuardada();
   switch (b.dataset.accion) {
+    case "restablecer-bi":
+      filtrosBI = filtrosCartera();
+      mostrar();
+      pantalla.querySelector("[data-filtro-bi]").focus();
+      anunciar("Se restablecieron los filtros de la cartera.");
+      break;
     case "limpiar":
       filtros = filtrosIniciales();
       mostrar();
@@ -352,7 +388,7 @@ pantalla.addEventListener("click", (event) => {
 
 document.querySelector("#reiniciar").addEventListener("click", () => {
   iniciar();
-  ir("inicio", "Se restauraron los expedientes de ejemplo.");
+  ir("cartera", "Se restauraron los expedientes de ejemplo.");
 });
 document.querySelector(".skip").addEventListener("click", (event) => {
   event.preventDefault();

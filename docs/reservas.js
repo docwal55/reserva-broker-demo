@@ -40,7 +40,7 @@ export function nuevoExpediente(codigo, datos, creado = new Date().toISOString()
 }
 
 export function relacion(id, roles) {
-  return { id, roles: [...roles], borrador: null, envio: false, respuesta: "", vence: "", seguimiento: null };
+  return { id, roles: [...roles], borrador: null, envio: false, fechaEnvio: "", respuesta: "", primeraRespuesta: "", vence: "", seguimiento: null };
 }
 
 export function estado(caso) {
@@ -75,11 +75,11 @@ export function prepararCorreo(caso, fila) {
   return { ...destinatarios(fila), asunto, cuerpo, docs };
 }
 
-export function vencida(fila) {
-  return Boolean(fila.vence) && Date.parse(fila.vence) <= Date.now();
+export function vencida(fila, ahora = Date.now()) {
+  return Boolean(fila.vence) && Date.parse(fila.vence) <= ahora;
 }
-export function permiteSeguimiento(c, fila) {
-  return !c.cierre && fila.envio && vencida(fila) && !fila.seguimiento
+export function permiteSeguimiento(c, fila, ahora = Date.now()) {
+  return !c.cierre && fila.envio && vencida(fila, ahora) && !fila.seguimiento
     && !["Cotización recibida", "Declina", "No cotiza"].includes(fila.respuesta);
 }
 export function numero(value) {
@@ -91,6 +91,21 @@ export function anotar(caso, texto) {
 }
 
 const antes = (horas) => new Date(Date.now() - horas * 3600000).toISOString();
+
+function ejemploEnviado(caso, id, haceHoras, demora, tipo, vence = "") {
+  const fila = relacion(id, compania(id).contactos.map((_, indice) => indice === 0 ? "Para" : "NoIncluir"));
+  fila.borrador = prepararCorreo(caso, fila);
+  fila.envio = true;
+  fila.fechaEnvio = antes(haceHoras);
+  fila.vence = vence;
+  caso.historial.push({ fecha: fila.fechaEnvio, texto: "Envío confirmado · " + compania(id).nombre });
+  if (demora !== null) {
+    fila.primeraRespuesta = antes(haceHoras - demora);
+    fila.respuesta = tipo;
+    caso.historial.push({ fecha: fila.primeraRespuesta, texto: "Respuesta confirmada · " + tipo + " · " + compania(id).nombre });
+  }
+  caso.relaciones.push(fila);
+}
 
 export function ejemplos() {
   const uno = nuevoExpediente("DEMO-101", { cliente: "Talleres Nube de Tiza", riesgo: "Taller de fabricación de envases", ramo: "Incendio industrial", subtipo: "", operacion: "Renovación", suma: 240000, moneda: "USD" }, antes(48));
@@ -107,6 +122,7 @@ export function ejemplos() {
   dos.documentos = [{ nombre: "Detalle de carga.pdf", ambito: "", version: 1, adjuntar: true }];
   dos.relaciones.forEach((fila) => { fila.borrador = prepararCorreo(dos, fila); });
   dos.relaciones[0].envio = true;
+  dos.relaciones[0].fechaEnvio = antes(120);
   dos.relaciones[0].vence = antes(6);
   dos.historial.push({ fecha: antes(123), texto: "Borradores preparados para ambas aseguradoras" }, { fecha: antes(120), texto: "Envío confirmado · Caleta Índigo Seguros" });
   dos.mensajes = [
@@ -116,7 +132,25 @@ export function ejemplos() {
 
   const tres = nuevoExpediente("DEMO-103", { cliente: "Envases Veta Clara", riesgo: "Existencias en depósito", ramo: "Incendio industrial", subtipo: "", operacion: "Renovación", suma: 130000, moneda: "USD" }, antes(200));
   tres.responsable = "Segundo operador de ejemplo";
+  ejemploEnviado(tres, "niebla", 182, 16, "Declina");
+  ejemploEnviado(tres, "luma", 181, 40, "No cotiza");
   tres.cierre = { resultado: "Perdido", fecha: antes(32) };
   tres.historial.push({ fecha: tres.cierre.fecha, texto: "Reserva cerrada · Perdido" });
-  return [uno, dos, tres];
+
+  const cuatro = nuevoExpediente("DEMO-104", { cliente: "Imprenta Faro de Arcilla", riesgo: "Equipos de impresión", ramo: "Incendio industrial", subtipo: "", operacion: "Nuevo negocio", suma: 175000, moneda: "USD" }, antes(480));
+  ejemploEnviado(cuatro, "niebla", 150, 12, "Solicita antecedentes", antes(18));
+  ejemploEnviado(cuatro, "luma", 149, 48, "Cotización recibida");
+
+  const cinco = nuevoExpediente("DEMO-105", { cliente: "Transportes Río de Lino", riesgo: "Carga en tránsito", ramo: "Transporte de carga", subtipo: "", operacion: "Renovación", suma: 95000, moneda: "USD" }, antes(1080));
+  cinco.responsable = tres.responsable;
+  ejemploEnviado(cinco, "caleta", 1000, 24, "Cotización recibida");
+  cinco.cierre = { resultado: "Ganado", fecha: antes(800) };
+  cinco.historial.push({ fecha: cinco.cierre.fecha, texto: "Reserva cerrada · Ganado" });
+
+  const seis = nuevoExpediente("DEMO-106", { cliente: "Depósitos Duna de Tinta", riesgo: "Mercadería en almacén", ramo: "Incendio industrial", subtipo: "", operacion: "Renovación", suma: 210000, moneda: "USD" }, antes(132));
+  seis.responsable = tres.responsable;
+  ejemploEnviado(seis, "luma", 90, null, "", antes(12));
+  const casos = [uno, dos, tres, cuatro, cinco, seis];
+  for (const caso of casos) caso.historial.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return casos;
 }
